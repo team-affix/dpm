@@ -1,21 +1,22 @@
 import { Command } from 'commander';
 import { VERSION } from '../version';
 import { nodeCommand } from './commands/node';
-import { packageCommand } from './commands/package';
+import { packageCommand, packageCommands } from './commands/package';
 import { projectCommand, projectCommands } from './commands/project';
 
 /**
  * `dpm`: the DPM client. Commands are grouped by what they act on, with shorthands for the
  * common ones.
  *
- *   dpm project <command>       the project in the current directory: init, unpack, install, clean, pack, dep, tree
+ *   dpm project <command>       the project in the current directory: init, install, clean, pack, dep, tree
  *   dpm project dep <command>   its direct dependencies: add, rm, ls
- *   dpm package <command>       a package, by CID: tree
+ *   dpm package <command>       a package, by CID: tree, unpack
  *   dpm node <command>          which Kubo dpm talks to: show, set, reset
  *
  * Every `dpm project` command also works as a shorthand: `dpm install` is `dpm project install`, and `dpm dep`
- * is `dpm project dep`, with all its subcommands (`dpm dep add`). Each is built by the same function in both
- * places, so they can't differ.
+ * is `dpm project dep`, with all its subcommands (`dpm dep add`). So does `dpm package unpack`: `dpm unpack`.
+ * Each is built by the same function in both places, so they can't differ. (`dpm package tree` has no
+ * shorthand: `dpm tree` is the project's tree.)
  *
  * `dpm` talks to one Kubo node (see docs/ipfs.md): `dpm pack` creates your package and adds it there, and
  * everything else only reads. Kubo's `ipfs` command does the rest:
@@ -37,10 +38,15 @@ export function program(): Command {
     dpm.addCommand(packageCommand());
     dpm.addCommand(nodeCommand());
 
-    // Shorthands: `dpm <name>` is `dpm project <name>`, including the `dep` group with its subcommands.
-    for (const [name, make] of Object.entries(projectCommands)) {
+    // Shorthands: `dpm <name>` is `dpm project <name>`, including the `dep` group with its subcommands; and
+    // `dpm unpack` is `dpm package unpack`.
+    const shorthands = [
+        ...Object.entries(projectCommands).map(([name, make]) => ['project', name, make] as const),
+        ['package', 'unpack', packageCommands.unpack] as const,
+    ];
+    for (const [group, name, make] of shorthands) {
         const shorthand = make();
-        dpm.addCommand(shorthand.description(`(dpm project ${name}) ${shorthand.description()}`));
+        dpm.addCommand(shorthand.description(`(dpm ${group} ${name}) ${shorthand.description()}`));
     }
     return dpm;
 }

@@ -17,9 +17,9 @@ describe('the dpm command line', () => {
     const group = (name: string) => sub(dpm, name);
 
     it('groups commands by what they act on: project (with dep), package, node', () => {
-        expect(names(group('project'))).toEqual(['init', 'unpack', 'install', 'clean', 'pack', 'dep', 'tree']);
+        expect(names(group('project'))).toEqual(['init', 'install', 'clean', 'pack', 'dep', 'tree']);
         expect(names(sub(group('project'), 'dep'))).toEqual(['add', 'rm', 'ls']);
-        expect(names(group('package'))).toEqual(['tree']);
+        expect(names(group('package'))).toEqual(['tree', 'unpack']);
         expect(names(group('node'))).toEqual(['show', 'set', 'reset']);
     });
 
@@ -33,6 +33,15 @@ describe('the dpm command line', () => {
             }
         }
         expect(names(sub(dpm, 'dep'))).toEqual(['add', 'rm', 'ls']);
+    });
+
+    it('has dpm unpack as the shorthand of dpm package unpack, matching it; dpm tree stays the project tree', () => {
+        const long = sub(group('package'), 'unpack');
+        const short = sub(dpm, 'unpack');
+        expect(short.description()).toBe(`(dpm package unpack) ${long.description()}`);
+        expect(short.registeredArguments.map((a) => a.name())).toEqual(long.registeredArguments.map((a) => a.name()));
+        expect(short.options.map((o) => o.flags)).toEqual(long.options.map((o) => o.flags));
+        expect(sub(dpm, 'tree').description()).toMatch(/^\(dpm project tree\)/);
     });
 
     it('has no dpm add, rm or remove: those are dpm dep add and dpm dep rm', () => {
