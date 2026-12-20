@@ -17,7 +17,7 @@ describe('the dpm command line', () => {
     const group = (name: string) => sub(dpm, name);
 
     it('groups commands by what they act on: project (with dep), package, node', () => {
-        expect(names(group('project'))).toEqual(['init', 'install', 'clean', 'pack', 'dep', 'tree']);
+        expect(names(group('project'))).toEqual(['init', 'unpack', 'install', 'clean', 'pack', 'dep', 'tree']);
         expect(names(sub(group('project'), 'dep'))).toEqual(['add', 'rm', 'ls']);
         expect(names(group('package'))).toEqual(['tree']);
         expect(names(group('node'))).toEqual(['show', 'set', 'reset']);

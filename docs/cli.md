@@ -32,6 +32,7 @@ Every `dpm project` command has a shorthand without `project`: `dpm install` is 
 | Command | Shorthand | Description |
 |---|---|---|
 | `dpm project init` | `dpm init` | Create `dpm.json` |
+| `dpm project unpack <cid> [--timeout 120s]` | `dpm unpack` | Write a package's files into the project directory, which must be empty (hidden entries such as `.git` are allowed), so that it becomes a project made of that package, its `dpm.json` included: change it and `dpm pack` it to make a new package from an old one. Nothing is pinned and nothing is installed: run `dpm install` next. A package that can't be fetched, or isn't a DPM package, writes nothing. |
 | `dpm project install [--timeout 120s]` | `dpm install` | Fetch the whole dependency tree into `deps/<cid>/`, each package once. Your node fetches each package from whichever node has it. Nothing is pinned: fetched packages are cached like anything your node downloads. |
 | `dpm project clean` | `dpm clean` | Delete the project's `deps/` folder: everything `dpm install` wrote. Nothing in IPFS is touched, and `dpm install` brings it all back. Refuses a folder without `dpm.json`. |
 | `dpm project pack` | `dpm pack` | Create the project's package (the project folder without `deps/` and hidden files), add it to your Kubo (pinned), and print its CID. The same files always get the same CID, whatever your Kubo's settings. |
