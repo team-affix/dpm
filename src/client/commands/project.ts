@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { Command } from 'commander';
 import { DEPS, DpmError, install, MANIFEST, readInstalled, readManifest, writeManifest } from '../../core';
-import { pack, unpack } from '../client';
+import { pack } from '../client';
 import { ClientConfig } from '../config';
 import { renderFlat, renderTree } from '../render';
 import { depCommand } from './dep';
@@ -23,21 +23,6 @@ export const projectCommands = {
                 console.log(`created ${path.join(dir, MANIFEST)}`);
             }),
         ),
-
-    unpack: () =>
-        new Command('unpack')
-            .description(
-                "Write a package's files into the directory, which must be empty: it becomes a project to change and " +
-                    'pack as a new package. Nothing is pinned; run dpm install next.',
-            )
-            .argument('<cid>', 'the package to unpack')
-            .option(...TIMEOUT)
-            .action(
-                run(async (dir, cid: string, opts: { timeout: string }) => {
-                    await unpack(dir, cid, ClientConfig.load().kubo(opts.timeout));
-                    console.log(`unpacked ${cid} into ${dir}`);
-                }),
-            ),
 
     install: () =>
         new Command('install')
