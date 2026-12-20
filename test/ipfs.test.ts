@@ -3,7 +3,7 @@ import { promisify } from 'util';
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { pack, tree } from '../src/client';
+import { pack, tree, unpack } from '../src/client';
 import { install, Kubo, readInstalled, writeManifest } from '../src/core';
 import { hasLocally, IPFS_BIN, readTree, startNode, TestNode, tmpDir, writeTree } from './helpers';
 
@@ -83,6 +83,55 @@ describe.skipIf(!IPFS_BIN)('DPM over IPFS (real Kubo nodes)', { timeout: 60_000 
             const dir = tmpDir();
             writeTree(dir, { 'Kant/Ethics.ul': 'x' });
             await expect(pack(dir, kubo)).rejects.toThrow(/is not a DPM project/);
+        });
+    });
+
+    describe('dpm unpack', () => {
+        it("writes a package's files into an empty folder, which packs back to the same CID", async () => {
+            const [author, reader] = await Promise.all([startNode(), startNode()]);
+            await peer(reader, author);
+            const base = await publish(project({ 'Kant/Ethics.ul': 'duty' }), author);
+            const alice = await publish(project({ 'Alice/Beliefs.ul': 'a', 'Alice/More.ul': 'b' }, [base]), author);
+            const dir = tmpDir();
+            await unpack(dir, alice, reader);
+            expect(readTree(dir)).toEqual({
+                'Alice/Beliefs.ul': 'a',
+                'Alice/More.ul': 'b',
+                'dpm.json': `{\n    "deps": [\n        "${base}"\n    ]\n}\n`,
+            });
+            // Nothing is pinned, and nothing is installed: dpm install is the next step.
+            expect(await reader.pins()).not.toContain(alice);
+            expect(fs.existsSync(path.join(dir, 'deps'))).toBe(false);
+            expect(await pack(dir, reader)).toBe(alice);
+            // Changed, it packs as a new package.
+            writeTree(dir, { 'Alice/Beliefs.ul': 'changed' });
+            expect(await pack(dir, reader)).not.toBe(alice);
+        });
+
+        it('allows hidden entries, like .git, but refuses a folder with anything else in it', async () => {
+            const kubo = await startNode();
+            const cid = await publish(project({ 'Kant/Ethics.ul': 'duty' }), kubo);
+            const hidden = tmpDir();
+            writeTree(hidden, { '.git/HEAD': 'ref' });
+            await unpack(hidden, cid, kubo);
+            expect(readTree(hidden)).toMatchObject({ '.git/HEAD': 'ref', 'Kant/Ethics.ul': 'duty' });
+            const busy = tmpDir();
+            writeTree(busy, { 'notes.txt': 'mine' });
+            await expect(unpack(busy, cid, kubo)).rejects.toThrow(/is not empty/);
+            expect(readTree(busy)).toEqual({ 'notes.txt': 'mine' });
+        });
+
+        it("writes nothing for a package that can't be fetched, or isn't a DPM package", async () => {
+            const kubo = await startNode();
+            const missing = await unpublished(project({ 'Nowhere/X.ul': 'gone' }), kubo);
+            const dir = tmpDir();
+            await expect(unpack(dir, missing, new Kubo(kubo.api, '2s'))).rejects.toThrow(`Could not fetch ${missing}`);
+            const plain = tmpDir();
+            writeTree(plain, { 'photo.txt': 'not a package' });
+            const notPackage = await ipfs(kubo, 'add', '-r', '-Q', plain);
+            await expect(unpack(dir, notPackage, kubo)).rejects.toThrow(`${notPackage} is not a DPM package`);
+            await expect(unpack(dir, 'not-a-cid', kubo)).rejects.toThrow("Not a CID: 'not-a-cid'");
+            expect(fs.readdirSync(dir)).toEqual([]);
         });
     });
 

@@ -43,6 +43,11 @@ dpm dep add $BASE
 dpm install                                   # writes deps/<cid>/Kant/Ethics.ul (nothing pinned)
 dpm tree                                      # draw the installed tree
 dpm tree --flat | ipfs pin add                # after checking it: keep everything installed, in your node
+
+# make a new package from an old one
+mkdir ../app2 && cd ../app2
+dpm unpack $BASE                              # base's files, in this empty folder
+dpm install                                   # then change it, and dpm pack it: a new package
 ```
 
 See [how DPM uses IPFS](docs/ipfs.md), the [protocol spec](docs/protocol.md), the [architecture](docs/architecture.md), the [CLI reference](docs/cli.md) and the [engineering principles](docs/engineering.md).
@@ -51,7 +56,7 @@ See [how DPM uses IPFS](docs/ipfs.md), the [protocol spec](docs/protocol.md), th
 
 ```ts
 import { Kubo, install } from '@team-affix/dpm';
-import { pack, tree } from '@team-affix/dpm/client';
+import { pack, tree, unpack } from '@team-affix/dpm/client';
 ```
 
 ## Releases
